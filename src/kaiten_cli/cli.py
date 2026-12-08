@@ -11,6 +11,7 @@ import click
 
 from .policy import KaitenError, LocalConfigStore, normalize_profile, normalize_tenant
 from .read import KaitenAdapter
+from .documents import terminal_text
 from .audit import KaitenAudit
 from .mutations import KaitenMutations
 from .files import KaitenFiles
@@ -99,7 +100,7 @@ class EnvelopeGroup(click.Group):
 @click.option("--json", "group_json", is_flag=True)
 @click.pass_context
 def kaiten(ctx, group_json):
-    """Manage Kaiten cards, related resources and reports on allowed boards."""
+    """Manage cards on allowed boards and read Kaiten knowledge-base documents."""
     ctx.obj = {"root": Path(__file__).resolve().parents[2], "json": group_json}
 
 
@@ -228,7 +229,7 @@ def setup(ctx, profile, tenant, board, confirm, command_json):
         if confirm:
             store.save(**proposed)
         return {"previous": previous, "proposed": proposed, "saved": confirm,
-                "next": "Setup saved; reads remain limited to these boards." if confirm else "Obtain explicit user approval, then repeat with --confirm."}
+                "next": "Setup saved; card access is limited to these boards." if confirm else "Obtain explicit user approval, then repeat with --confirm."}
     _present(ctx, command_json, operation)
 
 
@@ -246,6 +247,21 @@ def setup_discovery(ctx, profile, tenant, space_ids, spaces_only, workers, comma
     """Explicit setup-only metadata read; does not read cards or save an allowlist."""
     _present(ctx, command_json, lambda: KaitenAdapter(_store(ctx)).discover_boards(
         profile=profile, tenant=tenant, space_ids=space_ids, spaces_only=spaces_only, workers=workers))
+
+
+@kaiten.group("documents")
+def documents():
+    """Read knowledge-base documents accessible to the configured account."""
+
+
+@documents.command("view")
+@click.argument("reference", metavar="UUID-OR-URL")
+@click.option("--json", "command_json", is_flag=True)
+@click.pass_context
+def document_view(ctx, reference, command_json):
+    """Show a document's title and text by UUID or HTTPS document URL."""
+    _present(ctx, command_json, lambda: KaitenAdapter(_store(ctx)).view_document(reference),
+             format_text=terminal_text)
 
 
 @kaiten.group("cards")

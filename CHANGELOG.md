@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- Read a knowledge-base document by URL or UUID with `kaiten documents view`.
+
 ## 0.7.0
 
 - Resolve shareable card and space links using board placement data from Kaiten.
