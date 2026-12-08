@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from .auth import CredentialStore
 from .client import KaitenClient
+from .documents import document_result, document_uid
 from .policy import KaitenError, LocalConfigStore, load_policy, normalize_profile, normalize_tenant
 
 
@@ -164,6 +165,13 @@ class KaitenAdapter:
         for board in boards:
             policy.assert_allowed("cards.read", board)
         return boards
+
+    def view_document(self, reference):
+        policy = load_policy(self.store)
+        uid = document_uid(reference, policy.tenant)
+        self._verify_profile(policy.profile, policy.tenant)
+        document = self._request(policy.profile, "GET", f"/documents/{uid}")
+        return document_result(document, uid, policy.tenant)
 
     def space_link(self, space_id):
         policy = load_policy(self.store)
